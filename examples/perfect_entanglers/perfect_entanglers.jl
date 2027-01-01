@@ -97,8 +97,8 @@ function transmon_hamiltonian(;
     use_sparse=:auto
 )
     𝟙 = SparseMatrixCSC{ComplexF64,Int64}(sparse(I, N, N))
-    b̂₁ = spdiagm(1 => complex.(sqrt.(collect(1:N-1)))) ⊗ 𝟙
-    b̂₂ = 𝟙 ⊗ spdiagm(1 => complex.(sqrt.(collect(1:N-1))))
+    b̂₁ = spdiagm(1 => complex.(sqrt.(collect(1:(N-1))))) ⊗ 𝟙
+    b̂₂ = 𝟙 ⊗ spdiagm(1 => complex.(sqrt.(collect(1:(N-1)))))
     b̂₁⁺ = sparse(b̂₁')
     b̂₂⁺ = sparse(b̂₂')
     n̂₁ = sparse(b̂₁' * b̂₁)
@@ -179,11 +179,12 @@ Plots.default(
     foreground_color_legend = nothing,
     background_color_legend = RGBA(1, 1, 1, 0.8),
 )
-using QuantumControl.Controls: discretize
+using QuantumControl.Controls: discretize, discretize_on_midpoints
 
 function plot_complex_pulse(tlist, Ω; time_unit=:ns, ampl_unit=:MHz, kwargs...)
 
-    Ω = discretize(Ω, tlist)  # make sure Ω is defined on *points* of `tlist`
+    # make sure Ω is defined on *points* of `tlist`
+    Ω = discretize(real.(Ω), tlist) + 𝕚 * discretize(imag.(Ω), tlist)
 
     ax1 = plot(
         tlist ./ eval(time_unit),
@@ -338,14 +339,20 @@ fig = plot_complex_pulse(tlist, Ω_opt)
 display(fig) #src
 
 # We then propagate the optimized control field to analyze the resulting
-# quantum gate:
+# quantum gate. Since the `ShapedAmplitude` was discretized to the midpoints of
+# `tlist`, the optimized controls must be as well:
 
 using QuantumControl.Controls: get_controls, substitute
 
 opt_states = propagate_trajectories(
     substitute(
         trajectories,
-        IdDict(zip(get_controls(trajectories), opt_result.optimized_controls))
+        IdDict(
+            zip(
+                get_controls(trajectories),
+                discretize_on_midpoints.(opt_result.optimized_controls, Ref(tlist))
+            )
+        )
     ),
     tlist;
     method=Cheby,
@@ -518,7 +525,12 @@ display(fig) #src
 opt_states = propagate_trajectories(
     substitute(
         trajectories,
-        IdDict(zip(get_controls(trajectories), opt_result.optimized_controls))
+        IdDict(
+            zip(
+                get_controls(trajectories),
+                discretize_on_midpoints.(opt_result.optimized_controls, Ref(tlist))
+            )
+        )
     ),
     tlist;
     method=Cheby,
@@ -586,7 +598,12 @@ opt_result_direct = @optimize_or_load(
 opt_states_direct = propagate_trajectories(
     substitute(
         trajectories,
-        IdDict(zip(get_controls(trajectories), opt_result_direct.optimized_controls))
+        IdDict(
+            zip(
+                get_controls(trajectories),
+                discretize_on_midpoints.(opt_result_direct.optimized_controls, Ref(tlist))
+            )
+        )
     ),
     tlist;
     method=Cheby,
@@ -599,4 +616,4 @@ gate_concurrence(U_opt_direct)
 @test round(gate_concurrence(U_opt_direct), digits=3) ≈ 1.0 #src
 #-
 1 - unitarity(U_opt_direct)
-@test round(1 - unitarity(U_opt_direct), digits=3) ≈ 0.001 #src
+@test 1 - unitarity(U_opt_direct) ≤ 2e-3 #src

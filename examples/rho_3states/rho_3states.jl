@@ -98,8 +98,8 @@ function transmon_liouvillian(
     ⊗(A, B) = kron(A, B)
     𝟙 = SparseMatrixCSC{ComplexF64,Int64}(sparse(I, N, N))
 
-    b̂₁ = spdiagm(1 => complex.(sqrt.(collect(1:N-1)))) ⊗ 𝟙
-    b̂₂ = 𝟙 ⊗ spdiagm(1 => complex.(sqrt.(collect(1:N-1))))
+    b̂₁ = spdiagm(1 => complex.(sqrt.(collect(1:(N-1))))) ⊗ 𝟙
+    b̂₂ = 𝟙 ⊗ spdiagm(1 => complex.(sqrt.(collect(1:(N-1)))))
     b̂₁⁺ = sparse(b̂₁')
     b̂₂⁺ = sparse(b̂₂')
     n̂₁ = sparse(b̂₁' * b̂₁)
@@ -201,8 +201,7 @@ const ρ̂₃ = sum([(1 / d) * basis[i] * adjoint(basis[i]) for i ∈ 1:d]);
 const ρ̂₁_tgt = sum([
     (2 * (d - i + 1) / (d * (d + 1))) * basis_tgt[i] * adjoint(basis_tgt[i]) for i ∈ 1:d
 ]);
-const ρ̂₂_tgt =
-    sum([(1 / d) * basis_tgt[i] * adjoint(basis_tgt[j]) for i ∈ 1:d for j ∈ 1:d]);
+const ρ̂₂_tgt = sum([(1 / d) * basis_tgt[i] * adjoint(basis_tgt[j]) for i ∈ 1:d for j ∈ 1:d]);
 const ρ̂₃_tgt = sum([(1 / d) * basis_tgt[i] * adjoint(basis_tgt[i]) for i ∈ 1:d]);
 
 
@@ -295,7 +294,7 @@ using Krotov
 opt_result = @optimize_or_load(
     datadir("DissGateOCT#J_T=J_T_re#iter_stop=3000#method=krotov.jld2"),
     problem,
-    method = Krotov,
+    method=Krotov,
 )
 nothing #hide
 #-
