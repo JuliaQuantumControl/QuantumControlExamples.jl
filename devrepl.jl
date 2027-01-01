@@ -30,7 +30,6 @@ using QuantumControlExamples:
     clean_examples,
     deploy_example,
     deploy_examples
-using QuantumControlTestUtils: test as _test, show_coverage, generate_coverage_html
 
 
 REPL_MESSAGE = """
@@ -45,9 +44,7 @@ Revise, JuliaFormatter, LiveServer are active.
 * `run_examples("tutorials") – Run `run_example` for all tutorials
 * `clean_example(folder)` – Remove generated files in example folder
 * `include("docs/make.jl")` – Generate the documentation
-* `test()` – Run the entire test suite in a subprocess with coverage
-* `show_coverage()` – Print a tabular overview of coverage data
-* `generate_coverage_html()` – Generate an HTML coverage report
+* `test()` – Run the entire test suite in a subprocess
 * `format(".")` – Apply code formatting to all files
 * `clean()` – Clean up build/doc/testing artifacts
 * `distclean()` – Restore to a clean checkout state
@@ -71,8 +68,10 @@ end
 distclean() = clean(distclean=true)
 
 
-function test(args...; kwargs...)
-    return _test(args...; project=".", kwargs...)
+function test()
+    julia = Base.julia_cmd()
+    run(`$julia --project=$(@__DIR__) $(joinpath(@__DIR__, "test", "runtests.jl"))`)
+    return nothing
 end
 
 if abspath(PROGRAM_FILE) == @__FILE__
